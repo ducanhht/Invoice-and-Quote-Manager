@@ -22,10 +22,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py createsuperuser
-.\.venv\Scripts\python.exe manage.py runserver 8001
+.\.venv\Scripts\python.exe manage.py runserver 8000
 ~~~
 
-Mở http://127.0.0.1:8001/ và đăng nhập bằng tài khoản vừa tạo.
+Mở http://127.0.0.1:8000/ và đăng nhập bằng tài khoản vừa tạo.
 
 Trên macOS hoặc Linux, dùng `.venv/bin/python` thay cho `.\.venv\Scripts\python.exe`.
 

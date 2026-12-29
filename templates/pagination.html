@@ -1,0 +1,14 @@
+{% if page.has_other_pages %}
+<nav class="flex flex-wrap items-center justify-center gap-1 py-3" aria-label="Chọn trang">
+    <span class="text-sm text-slate-600 mr-2">{{ page.start_index }}–{{ page.end_index }} / {{ page.paginator.count }}</span>
+    {% for number, link in page.links %}
+        {% if number == page.number %}
+            <span class="btn btn-sm btn-primary" aria-current="page">{{ number }}</span>
+        {% elif link %}
+            <a class="btn btn-sm btn-ghost" href="{{ link }}" aria-label="Trang {{ number }}">{{ number }}</a>
+        {% else %}
+            <span aria-hidden="true">{{ number }}</span>
+        {% endif %}
+    {% endfor %}
+</nav>
+{% endif %}

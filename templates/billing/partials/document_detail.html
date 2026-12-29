@@ -1,0 +1,66 @@
+{% load money_filters %}
+<section class="panel document">
+    <div class="parties">
+        <div>
+            <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Khách hàng</h2>
+            <strong>{{ doc.customer_name_snapshot }}</strong>
+            <p>{{ doc.customer_phone_snapshot|default:"Chưa có số điện thoại" }}</p>
+            <p>{{ doc.customer_address_snapshot|default:"Chưa có địa chỉ" }}</p>
+        </div>
+        <dl>
+            <div><dt>Ngày lập</dt><dd>{{ doc.issue_date|date:"d/m/Y" }}</dd></div>
+            {% if doc.due_date %}<div><dt>Hạn thanh toán</dt><dd {% if doc.is_overdue %}class="late"{% endif %}>{{ doc.due_date|date:"d/m/Y" }}</dd></div>{% endif %}
+            {% if doc.valid_until %}<div><dt>Hiệu lực đến</dt><dd>{{ doc.valid_until|date:"d/m/Y" }}</dd></div>{% endif %}
+            {% if doc.agreed_payment_method %}<div><dt>Thanh toán</dt><dd>{{ doc.get_agreed_payment_method_display }}</dd></div>{% endif %}
+            <div><dt>Người lập</dt><dd>{{ doc.created_by_name|default:"Chưa ghi nhận" }}</dd></div>
+            {% if doc.source_quote and perms.billing.view_quote %}
+            <div><dt>Báo giá gốc</dt><dd><a class="text-action" href="{% url 'billing:quote_detail' doc.source_quote.pk %}">{{ doc.source_quote.code }}</a></dd></div>
+            {% endif %}
+        </dl>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table accounting-table lines" aria-label="Chi tiết hàng hóa và dịch vụ">
+            <thead>
+                <tr>
+                    <th>STT</th><th>Hàng hóa và dịch vụ</th>
+                    <th>Đơn vị</th><th class="text-right">Số lượng</th>
+                    <th class="text-right">Đơn giá</th><th class="text-right">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <strong>{{ item.product_name_snapshot }}</strong>
+                        <small>{% if item.sku_at_upgrade %}SKU khi nâng cấp · {% endif %}{{ item.sku_snapshot }}
+                        {% if doc.discount_percent == None or item.discount_percent > 0 %} · Chiết khấu {{ item.discount_percent|tax_pct }}{% endif %}</small>
+                    </td>
+                    <td>{{ item.unit_snapshot }}</td>
+                    <td class="text-right">{{ item.quantity|floatformat:"-2" }}</td>
+                    <td class="text-right">{{ item.unit_price|vnd }}</td>
+                    <td class="text-right font-semibold">{{ item.line_subtotal|vnd }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="document-foot">
+        <div>
+            <strong>Số tiền bằng chữ</strong>
+            <p>{{ total_in_words }}</p>
+            {% if doc.notes %}<strong>Ghi chú</strong><p>{{ doc.notes|linebreaksbr }}</p>{% endif %}
+            <details>
+                <summary>Thông tin đơn vị bán hàng</summary>
+                <strong>{{ company.name }}</strong><p>{{ company.phone }} · {{ company.address }}</p>
+                <p>Tài khoản {{ company.bank_account }}</p>
+            </details>
+        </div>
+        <div class="money-lines">
+            <p>Tiền hàng <span>{{ doc.subtotal|vnd }}</span></p>
+            <p>Chiết khấu {% if doc.discount_percent != None %}({{ doc.discount_percent|tax_pct }}){% else %}theo dòng{% endif %}<span>{{ doc.discount_amount|vnd }}</span></p>
+            <p class="grand">Tổng thanh toán (đã bao gồm thuế) <strong>{{ doc.total_amount|vnd }}</strong></p>
+        </div>
+    </div>
+</section>
+<p class="internal">Chứng từ nội bộ, không thay thế hóa đơn điện tử</p>

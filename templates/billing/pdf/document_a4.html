@@ -1,0 +1,171 @@
+{% load money_filters %}<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if is_print_preview %}{{ doc_title }} {% endif %}{{ doc.code }}</title>
+    <style>
+        {% if not is_print_preview and fonts.regular_uri %}
+        @font-face {
+            font-family: "VietUnicode";
+            src: url("{{ fonts.regular_uri }}");
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: "VietUnicode";
+            src: url("{{ fonts.bold_uri }}");
+            font-weight: bold;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: "VietUnicode";
+            src: url("{{ fonts.italic_uri }}");
+            font-weight: normal;
+            font-style: italic;
+        }
+        @font-face {
+            font-family: "VietUnicode";
+            src: url("{{ fonts.bold_italic_uri }}");
+            font-weight: bold;
+            font-style: italic;
+        }
+        {% endif %}
+
+        @page {
+            size: a4 portrait;
+            margin: 15mm 14mm 20mm;
+            {% if not is_print_preview %}
+            @frame footer {
+                -pdf-frame-content: page-footer;
+                left: 14mm; width: 182mm; top: 280mm; height: 13mm;
+            }
+            {% endif %}
+        }
+        body, table, td, th, p, div, span, b, strong, i {
+            font-family: {% if not is_print_preview and fonts.regular_uri %}"VietUnicode"{% else %}Arial, sans-serif{% endif %};
+        }
+        body { margin: 0; color: #192e36; font-size: 10pt; line-height: 1.35; }
+        table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 10pt; }
+        td, th { vertical-align: top; overflow-wrap: anywhere; text-align: left; }
+        .right { text-align: right; }
+        .center { text-align: center; }
+        .small { font-size: 9pt; color: #40566b; }
+        .label { font-size: 8.5pt; font-weight: bold; color: #186659; }
+        .title { font-weight: bold; font-size: 21pt; color: #114c46; }
+        .head td { border-bottom: 1.5pt solid #17685d; padding-bottom: 9pt; }
+        .head .right strong { font-size: 13pt; }
+        .company { font-size: 11pt; font-weight: bold; }
+        .parties td { padding: 14pt 9pt 14pt 0; }
+        .items th { color: white; background-color: #105f56; font-size: 9pt; padding: 7pt 4pt; }
+        .items td { border-bottom: 0.5pt solid #d3dde4; padding: 8pt 4pt; }
+        .items tbody .right { font-size: 9.5pt; }
+        .items tbody .wide-number, .sum .wide-number { font-size: 7.4pt; }
+        .sum { margin-top: 10pt; page-break-inside: avoid; }
+        .sum td { padding: 4pt 6pt; }
+        .sum .words { padding: 6pt 16pt 0 0; color: #40565c; line-height: 1.5; }
+        .due td { border-top: 0.5pt solid #b7cac5; padding-top: 6pt; }
+        .total .total-label { font-size: 10pt; }
+        .total td { color: #104f45; font-weight: bold; background-color: #e5f3ef; font-size: 11pt; padding: 6pt; }
+        .sign td { padding-top: 17pt; height: 22mm; text-align: center; }
+        .note { margin: 10pt 0; overflow-wrap: anywhere; }
+        #page-footer { font-size: 9pt; font-style: italic; color: #40566b; border-top: 0.6pt solid #92a8b7; padding-top: 5pt; text-align: center; }
+        {% if is_print_preview %}
+        @media screen {
+            body { background: #f5f7f8; }
+            .sheet { margin: 20px auto; padding: 15mm 14mm; width: 182mm; min-height: 267mm; background: white; box-shadow: 0 4px 20px #132f451a; }
+            .toolbar { position: sticky; top: 0; padding: 12px; text-align: center; background: #105f56; }
+            button { background: white; color: #105f56; border: 0; cursor: pointer; font-weight: bold; border-radius: 8px; padding: 11px 20px; }
+            #page-footer { margin-top: 14mm; }
+        }
+        @media print { .toolbar { display: none; } }
+        {% endif %}
+        @media print {
+            #page-footer { position: fixed; bottom: -13mm; left: 0; right: 0; }
+            .items th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        }
+        tr, .sign { break-inside: avoid; }
+    </style>
+</head>
+<body>
+{% if is_print_preview %}<div class="toolbar"><button onclick="window.print()">In hoặc lưu PDF</button></div>{% endif %}
+<div class="sheet">
+<table class="head">
+    <tr>
+        <td width="64%">
+            <div class="label">CHỨNG TỪ NỘI BỘ</div>
+            <div class="title">{{ doc_title }}</div>
+        </td>
+        <td width="36%" class="right">
+            <strong>{{ doc.code }}</strong><br>
+            Ngày lập {{ doc.issue_date|date:"d/m/Y" }}<br>
+            <span class="label">{{ doc.get_status_display|upper }}</span>
+        </td>
+    </tr>
+</table>
+<table class="parties">
+    <tr>
+        <td width="52%">
+            <div class="label">ĐƠN VỊ BÁN HÀNG</div>
+            <div class="company">{{ company.name }}</div>
+            {{ company.address }}<br>Điện thoại {{ company.phone }}
+        </td>
+        <td width="48%">
+            <div class="label">KHÁCH HÀNG</div>
+            <div class="company">{{ doc.customer_name_snapshot }}</div>
+            {{ doc.customer_address_snapshot|default:"Chưa có địa chỉ" }}<br>
+            Điện thoại {{ doc.customer_phone_snapshot|default:"chưa ghi nhận" }}
+        </td>
+    </tr>
+</table>
+<div class="small">
+    Người lập <strong>{{ doc.created_by_name|default:"Chưa ghi nhận" }}</strong>
+    {% if doc.source_quote_id %} · Báo giá gốc <strong>{{ doc.source_quote.code }}</strong>{% endif %}
+    {% if doc.valid_until %} · Hiệu lực đến {{ doc.valid_until|date:"d/m/Y" }}{% endif %}
+    {% if doc.due_date %} · Hạn thanh toán {{ doc.due_date|date:"d/m/Y" }}{% endif %}
+    {% if doc.agreed_payment_method %} · Thanh toán bằng {{ doc.get_agreed_payment_method_display|lower }}{% endif %}
+</div>
+<div class="small right" style="padding-bottom: 5pt">Đơn vị tiền tệ · VNĐ</div>
+<table class="items" repeat="1">
+    <thead><tr>
+        <th width="6%" class="center">STT</th><th width="32%">Hàng hóa, dịch vụ</th>
+        <th width="9%" class="center">ĐVT</th><th width="12%" class="right">Số lượng</th>
+        <th width="20%" class="right">Đơn giá</th><th width="21%" class="right">Thành tiền</th>
+    </tr></thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td class="center">{{ forloop.counter }}</td>
+            <td>{{ item.product_name_snapshot }}
+                {% if doc.discount_percent == None %}
+                <br><span class="small">CK {{ item.discount_percent|tax_pct }}</span>
+                {% endif %}
+            </td>
+            <td class="center">{{ item.unit_snapshot }}</td>
+            <td class="right">{{ item.quantity|floatformat:"-2" }}</td>
+            <td class="right{% if item.unit_price >= 1000000000000 %} wide-number{% endif %}">{{ item.unit_price|vnd:"" }}</td>
+            <td class="right{% if item.line_subtotal >= 1000000000000 %} wide-number{% endif %}"><strong>{{ item.line_subtotal|vnd:"" }}</strong></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<table class="sum">
+    <tr>
+        <td width="36%" class="words" rowspan="2"><span class="label">Số tiền viết bằng chữ</span><br><i>{{ total_in_words }}</i></td>
+        <td width="39%">Tiền hàng</td><td width="25%" class="right{% if doc.subtotal >= 1000000000000 %} wide-number{% endif %}">{{ doc.subtotal|vnd:"" }}</td></tr>
+    <tr><td>Chiết khấu {% if doc.discount_percent != None %}({{ doc.discount_percent|tax_pct }}){% else %}theo dòng{% endif %}</td><td class="right{% if doc.discount_amount >= 1000000000000 %} wide-number{% endif %}">{{ doc.discount_amount|vnd:"" }}</td></tr>
+    <tr class="total"><td style="background-color: white"></td><td class="total-label">Tổng thanh toán (đã bao gồm thuế)</td><td class="right{% if doc.total_amount >= 1000000000000 %} wide-number{% endif %}">{{ doc.total_amount|vnd:"" }}</td></tr>
+    {% if is_invoice and doc.issued_at %}
+    <tr><td></td><td>Đã thu</td><td class="right{% if doc.amount_paid >= 1000000000000 %} wide-number{% endif %}">{{ doc.amount_paid|vnd:"" }}</td></tr>
+    <tr class="due"><td></td><td><strong>Còn nợ</strong></td><td class="right{% if doc.amount_due >= 1000000000000 %} wide-number{% endif %}"><strong>{{ doc.amount_due|vnd:"" }}</strong></td></tr>
+    {% endif %}
+</table>
+
+{% if doc.notes %}<div class="note"><strong>Ghi chú</strong><br>{{ doc.notes|linebreaksbr }}</div>{% endif %}
+<table class="sign">
+    <tr><td><strong>NGƯỜI MUA HÀNG</strong><br><span class="small">(Ký, ghi rõ họ tên)</span></td>
+        <td><strong>NGƯỜI LẬP</strong><br><span class="small">(Ký, ghi rõ họ tên)</span></td></tr>
+</table>
+<div id="page-footer">Chứng từ nội bộ, không thay thế hóa đơn điện tử</div>
+</div>
+</body>
+</html>

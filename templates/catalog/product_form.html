@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumbs text-sm p-0">
+    <ul>
+        <li><a href="{% url 'home' %}">Tổng quan</a></li>
+        <li><a href="{% url 'catalog:product_list' %}">Danh mục Sản phẩm</a></li>
+        <li class="font-semibold text-slate-800">{{ page_title }}</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-5">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">{{ page_title }}</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Nhập đơn giá đã bao gồm thuế. Thuế suất chỉ dùng để tính nội bộ và không hiển thị trên chứng từ.
+            </p>
+        </div>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-ghost btn-sm">← Quay lại danh sách</a>
+    </div>
+
+    <div
+        class="card bg-white border border-slate-200 shadow-sm"
+        data-price="{{ form.unit_price.value|default_if_none:'' }}"
+        x-data="{
+            rawPrice: $el.dataset.price,
+            formatVndPreview(val) {
+                if (!val) return '0 ₫';
+                if (!/^[0-9]{1,18}$/.test(val)) return 'Đơn giá không hợp lệ';
+                const digits = val.replace(/^0+(?=[0-9])/, '');
+                return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫';
+            }
+        }"
+    >
+        <div class="card-body p-6">
+            <form method="post" novalidate class="space-y-5">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-error text-sm">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="form-control">
+                        <label for="{{ form.sku.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.sku.label }} <span class="text-rose-500">*</span></span>
+                        </label>
+                        {{ form.sku }}
+                        {% if form.sku.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.sku.errors.0 }}</p>
+                        {% elif form.sku.help_text %}
+                        <p class="text-xs text-slate-400 mt-1">{{ form.sku.help_text }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label for="{{ form.unit.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.unit.label }} <span class="text-rose-500">*</span></span>
+                        </label>
+                        {{ form.unit }}
+                        {% if form.unit.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.unit.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label for="{{ form.name.id_for_label }}" class="label">
+                        <span class="label-text font-semibold">{{ form.name.label }} <span class="text-rose-500">*</span></span>
+                    </label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                    <p class="text-xs text-rose-600 mt-1">{{ form.name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="form-control">
+                        <label for="{{ form.unit_price.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.unit_price.label }} <span class="text-rose-500">*</span></span>
+                            <span class="label-text-alt font-semibold text-blue-700 tabular-nums" x-text="formatVndPreview(rawPrice)"></span>
+                        </label>
+                        <input
+                            type="text" inputmode="numeric" pattern="[0-9]{1,18}"
+                            value="{{ form.unit_price.value|default_if_none:'' }}"
+                            name="{{ form.unit_price.html_name }}"
+                            id="{{ form.unit_price.id_for_label }}"
+                            x-model="rawPrice"
+                            required
+                            placeholder="VD: 1500000"
+                            class="input input-bordered w-full bg-white focus:input-primary tabular-nums"
+                        />
+                        {% if form.unit_price.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.unit_price.errors.0 }}</p>
+                        {% else %}
+                        <p class="text-xs text-slate-400 mt-1">Nhập số nguyên đồng từ 0 trở lên.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label for="{{ form.default_discount_percent.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.default_discount_percent.label }}</span>
+                        </label>
+                        {{ form.default_discount_percent }}
+                        {% if form.default_discount_percent.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.default_discount_percent.errors.0 }}</p>
+                        {% else %}
+                        <p class="text-xs text-slate-400 mt-1">Từ 0% đến 100%, tối đa 2 chữ số thập phân.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label for="{{ form.default_tax_rate.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.default_tax_rate.label }} <span class="text-rose-500">*</span></span>
+                        </label>
+                        {{ form.default_tax_rate }}
+                        {% if form.default_tax_rate.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.default_tax_rate.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label for="{{ form.description.id_for_label }}" class="label">
+                        <span class="label-text font-semibold">{{ form.description.label }}</span>
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                    <p class="text-xs text-rose-600 mt-1">{{ form.description.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-control">
+                    <label class="label cursor-pointer justify-start gap-3">
+                        {{ form.is_active }}
+                        <span class="label-text font-medium text-slate-700">
+                            {{ form.is_active.label }} (hiển thị trong danh sách chọn sản phẩm)
+                        </span>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <a href="{% url 'catalog:product_list' %}" class="btn btn-ghost">Hủy bỏ</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if is_edit %}Lưu thay đổi{% else %}Tạo Sản phẩm{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

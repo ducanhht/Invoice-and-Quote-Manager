@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load money_filters %}
+{% block title %}Dashboard Kế toán · Tổng quan bán hàng{% endblock %}
+{% block breadcrumb %}<svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Tổng quan{% endblock %}
+{% block content %}
+<div class="page-stack">
+    <div class="page-head">
+        <h1>Tổng quan bán hàng</h1>
+        <div class="actions">
+            {% if perms.billing.add_quote %}<a href="{% url 'billing:quote_create' %}" class="btn btn-outline"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Lập báo giá</a>{% endif %}
+            {% if perms.billing.add_invoice %}<a href="{% url 'billing:invoice_create' %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Lập phiếu bán hàng</a>{% endif %}
+        </div>
+    </div>
+    <section class="metrics" aria-label="Tổng hợp từ các phiếu đã phát hành">
+        <a class="panel metric highlight" href="{% url 'billing:invoice_list' %}">
+            <span><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg>Giá trị phiếu đã phát hành</span>
+            <strong>{{ summary.total_invoiced_revenue|vnd }}</strong>
+            <small>Xem tất cả {{ total_invoices }} phiếu <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></small>
+        </a>
+        <a class="panel metric" href="{% url 'billing:payment_list' %}">
+            <span><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Đã thu</span>
+            <strong>{{ summary.total_collected|vnd }}</strong>
+            {% if summary.total_invoiced_revenue %}
+            {% widthratio summary.total_collected summary.total_invoiced_revenue 100 as rate %}
+            <small>{{ rate }}% giá trị đã phát hành</small>
+            <span class="meter" aria-hidden="true"><span style="width: {{ rate }}%"></span></span>
+            {% else %}<small>Xem lịch sử thu tiền <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></small>{% endif %}
+        </a>
+        <div class="panel metric owing">
+            <span><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Còn phải thu</span>
+            <strong>{{ summary.total_receivable|vnd }}</strong>
+            <small><a href="{% url 'billing:invoice_list' %}?status=OPEN">{{ summary.unpaid_partial_count }} phiếu còn nợ</a>
+            · <a href="{% url 'billing:invoice_list' %}?status=OVERDUE" {% if summary.overdue_invoices_count %}class="late"{% endif %}>{{ summary.overdue_invoices_count }} quá hạn</a></small>
+        </div>
+    </section>
+    {% include "billing/partials/recent.html" with docs=recent_invoices kind="invoice" heading="Phiếu bán hàng gần đây" detail_url="billing:invoice_detail" list_url="billing:invoice_list" %}
+    {% include "billing/partials/recent.html" with docs=recent_quotes kind="quote" heading="Báo giá gần đây" detail_url="billing:quote_detail" list_url="billing:quote_list" %}
+    <div class="catalog-links">
+        <a href="{% url 'catalog:customer_list' %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>{{ active_customers }}/{{ total_customers }} khách hàng đang hoạt động</a>
+        <a href="{% url 'catalog:product_list' %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>{{ active_products }}/{{ total_products }} sản phẩm đang kinh doanh</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% load money_filters %}
+<div class="card bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-bold text-base text-slate-900">Lịch sử phiếu thu ({{ filtered_count }})</h2>
+        <span class="text-xs text-slate-500">Tổng tiền hiển thị theo VNĐ</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table table-sm accounting-table compact-data">
+            <thead>
+                <tr>
+                    <th>Số phiếu thu / Ngày thu</th>
+                    <th class="w-36">Phiếu bán hàng</th>
+                    <th>Khách hàng</th>
+                    <th class="w-32">Phương thức</th>
+                    <th>Người thu</th>
+                    <th>Mã GD ngân hàng</th>
+                    <th>Ghi chú</th>
+                    <th class="w-36 text-right">Số tiền thu</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr class="hover">
+                    <td class="text-xs tabular-nums">
+                        <strong class="whitespace-nowrap">{{ p.receipt_number }}</strong>
+                        <small>{{ p.payment_date|date:"d/m/Y" }}</small>
+                    </td>
+                    <td data-label="Phiếu bán hàng" class="font-mono text-xs font-semibold">
+                        <a href="{% url 'billing:invoice_detail' p.invoice.pk %}" class="link link-primary no-underline hover:underline">
+                            {{ p.invoice.code }}
+                        </a>
+                    </td>
+                    <td class="font-medium text-slate-800">{{ p.invoice.customer_name_snapshot }}</td>
+                    <td data-label="Phương thức"><span class="badge badge-outline badge-xs">{{ p.get_method_display }}</span></td>
+                    <td data-label="Người thu" class="font-mono text-xs text-slate-600">{{ p.collected_by_name|default:"Chưa ghi nhận" }}</td>
+                    <td data-label="Mã GD ngân hàng" class="text-xs [overflow-wrap:anywhere]">{{ p.bank_transaction_code|default:"—" }}</td>
+                    <td data-label="Ghi chú" class="text-xs text-slate-500">{{ p.notes|default:"—" }}</td>
+                    <td data-label="Số tiền thu" class="text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">{{ p.amount|vnd }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-8 text-slate-400">
+                        Không có phiếu thu nào phù hợp với bộ lọc hiện tại.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "pagination.html" with page=payments %}
+{% if update_debt_nav %}
+<div id="debt-nav" hx-swap-oob="true">{% include "pagination.html" with page=open_invoices %}</div>
+{% endif %}

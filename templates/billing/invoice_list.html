@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Phiếu bán hàng{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumbs"><ul><li><a href="{% url 'home' %}">Tổng quan</a></li><li>Phiếu bán hàng</li></ul></div>
+{% endblock %}
+{% block content %}
+<div class="page-stack">
+    <div class="page-head">
+        <h1>Phiếu bán hàng</h1>
+        {% if perms.billing.add_invoice %}
+        <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Lập phiếu bán hàng</a>
+        {% endif %}
+    </div>
+    <section class="panel invoice-list" aria-label="Tra cứu phiếu bán hàng">
+        <form method="get" action="{% url 'billing:invoice_list' %}" hx-get="{% url 'billing:invoice_list' %}"
+            hx-target="#invoice-table-container" hx-push-url="true" hx-sync="this:replace"
+            hx-trigger="submit, input delay:300ms from:#invoice-search-q, change from:select, change from:input[type='date']"
+            hx-indicator="#invoice-search-spinner" autocomplete="off"
+            x-data="{ expanded: {% if query_customer or query_date_from or query_date_to %}true{% else %}false{% endif %} }">
+            <div class="lookup">
+                <label class="search-box">
+                    <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" id="invoice-search-q" name="q" value="{{ query_q }}" spellcheck="false"
+                        aria-label="Tìm theo mã phiếu, báo giá, khách hàng, mã số thuế hoặc điện thoại"
+                        placeholder="Mã phiếu, khách hàng, SĐT…" class="input input-bordered">
+                    <span id="invoice-search-spinner" class="htmx-indicator loading loading-spinner loading-sm"></span>
+                </label>
+                <select aria-label="Trạng thái phiếu" name="status" class="select select-bordered">
+                    <option value="">Tất cả trạng thái</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if query_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="button" class="btn btn-outline" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="more-filters"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg>Bộ lọc</button>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-ghost">Đặt lại</a>
+            </div>
+            <div class="extra-filters" id="more-filters" x-show="expanded" x-cloak>
+                <label>Khách hàng
+                    <select name="customer" class="select select-bordered">
+                        <option value="">Tất cả khách hàng</option>
+                        {% for c in customers %}<option value="{{ c.pk }}" {% if query_customer == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.code }} · {{ c.name }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label>Lập từ ngày<input type="date" name="issue_date_from" value="{{ query_date_from }}" class="input input-bordered"></label>
+                <label>Đến ngày<input type="date" name="issue_date_to" value="{{ query_date_to }}" class="input input-bordered"></label>
+                <button type="submit" class="btn btn-primary">Áp dụng</button>
+            </div>
+        </form>
+        <div id="invoice-table-container">
+            {% include "billing/partials/invoice_table.html" %}
+        </div>
+    </section>
+</div>
+{% endblock %}

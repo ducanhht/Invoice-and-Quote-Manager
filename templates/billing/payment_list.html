@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load money_filters %}
+
+{% block title %}Thanh toán &amp; Công nợ Phải thu{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumbs text-sm p-0">
+    <ul>
+        <li><a href="{% url 'home' %}">Tổng quan</a></li>
+        <li class="font-semibold text-slate-800">Thanh toán &amp; Công nợ</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Thu tiền và công nợ</h1>
+        <p class="text-sm text-slate-500 mt-1">
+            Danh sách các phiếu bán hàng còn công nợ và bộ lọc lịch sử các đợt thu tiền đã ghi nhận.
+        </p>
+    </div>
+
+    <!-- Phiếu bán hàng đang còn công nợ -->
+    <div class="card bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="font-bold text-base text-slate-900">Phiếu còn phải thu ({{ open_invoices.paginator.count }})</h2>
+            <a href="{% url 'billing:invoice_list' %}" class="link link-primary text-xs">Xem tất cả phiếu →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="table accounting-table compact-data">
+                <thead>
+                    <tr>
+                        <th class="w-36">Mã phiếu</th>
+                        <th>Khách hàng</th>
+                        <th class="w-28 text-center">Hạn trả</th>
+                        <th class="w-36 text-right">Tổng tiền</th>
+                        <th class="w-36 text-right">Đã thu</th>
+                        <th class="w-36 text-right">Còn nợ</th>
+                        <th class="w-32 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in open_invoices %}
+                    <tr class="hover">
+                        <td data-label="Mã phiếu" class="font-mono text-xs font-bold">
+                            <a href="{% url 'billing:invoice_detail' inv.pk %}" class="link link-primary no-underline hover:underline">
+                                {{ inv.code }}
+                            </a>
+                        </td>
+                        <td class="font-medium text-slate-900">{{ inv.customer_name_snapshot }}</td>
+                        <td data-label="Hạn thanh toán" class="text-center text-xs tabular-nums">
+                            {% if inv.due_date %}
+                            <span class="{% if inv.is_overdue %}text-rose-600 font-semibold{% else %}text-slate-600{% endif %}">
+                                {{ inv.due_date|date:"d/m/Y" }}
+                            </span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td data-label="Tổng tiền" class="text-right tabular-nums whitespace-nowrap">{{ inv.total_amount|vnd }}</td>
+                        <td data-label="Đã thu" class="text-right text-emerald-700 tabular-nums whitespace-nowrap">{{ inv.amount_paid|vnd }}</td>
+                        <td data-label="Còn nợ" class="text-right font-bold text-amber-700 tabular-nums whitespace-nowrap">{{ inv.amount_due|vnd }}</td>
+                        <td class="text-right">
+                            <a href="{% url 'billing:invoice_detail' inv.pk %}{% if perms.billing.add_payment %}#payment{% endif %}" class="btn btn-success btn-xs text-white">
+                                {% if perms.billing.add_payment %}Thu tiền{% else %}Xem phiếu{% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-slate-400">
+                            Hiện không có phiếu bán hàng nào đang còn công nợ phải thu.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div id="debt-nav">{% include "pagination.html" with page=open_invoices %}</div>
+    </div>
+
+    <!-- Bộ lọc lịch sử phiếu thu (HTMX + django-filter) -->
+    <div class="card bg-white border border-slate-200 shadow-sm">
+        <div class="card-body p-4">
+            <form
+                method="get"
+                action="{% url 'billing:payment_list' %}"
+                hx-get="{% url 'billing:payment_list' %}"
+                hx-target="#payment-table-container"
+                hx-trigger="submit, input delay:250ms from:input[name='q'], change from:select, change from:input[type='date']"
+                hx-indicator="#payment-search-spinner"
+                hx-push-url="true" hx-sync="this:replace"
+                class="list-filter grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+            >
+                <input type="hidden" name="debt_page" value="{{ open_invoices.number }}">
+                <div class="md:col-span-3">
+                    <label for="payment-search-q" class="label py-1">
+                        <span class="label-text text-xs font-semibold text-slate-600">Tìm phiếu thu</span>
+                    </label>
+                    <div class="relative">
+                        <input
+                            id="payment-search-q"
+                            type="search"
+                            name="q"
+                            value="{{ query_q }}"
+                            placeholder="Số phiếu thu, mã GD, tên KH…"
+                            class="input input-bordered w-full bg-white pr-10"
+                            autocomplete="off"
+                        />
+                        <span id="payment-search-spinner" class="htmx-indicator loading loading-spinner loading-xs text-primary absolute right-3 top-1/2 -translate-y-1/2"></span>
+                    </div>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label for="payment-filter-customer" class="label py-1">
+                        <span class="label-text text-xs font-semibold text-slate-600">Khách hàng</span>
+                    </label>
+                    <select id="payment-filter-customer" name="customer" class="select select-bordered w-full bg-white">
+                        <option value="" {% if query_customer == "" %}selected{% endif %}>Tất cả khách hàng</option>
+                        {% for c in customers %}
+                        <option value="{{ c.pk }}" {% if query_customer == c.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ c.code }} - {{ c.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="payment-filter-method" class="label py-1">
+                        <span class="label-text text-xs font-semibold text-slate-600">Phương thức</span>
+                    </label>
+                    <select id="payment-filter-method" name="method" class="select select-bordered w-full bg-white">
+                        <option value="" {% if query_method == "" %}selected{% endif %}>Tất cả</option>
+                        {% for method_val, method_label in method_choices %}
+                        <option value="{{ method_val }}" {% if query_method == method_val %}selected{% endif %}>
+                            {{ method_label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="payment-date-from" class="label py-1">
+                        <span class="label-text text-xs font-semibold text-slate-600">Từ ngày</span>
+                    </label>
+                    <input
+                        id="payment-date-from"
+                        type="date"
+                        name="payment_date_from"
+                        value="{{ query_date_from }}"
+                        class="input input-bordered w-full bg-white"
+                    />
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="payment-date-to" class="label py-1">
+                        <span class="label-text text-xs font-semibold text-slate-600">Đến ngày</span>
+                    </label>
+                    <input
+                        id="payment-date-to"
+                        type="date"
+                        name="payment_date_to"
+                        value="{{ query_date_to }}"
+                        class="input input-bordered w-full bg-white"
+                    />
+                </div>
+
+                <div class="md:col-span-12 flex justify-end gap-2">
+                    <button type="submit" class="btn btn-neutral btn-outline btn-sm">Áp dụng lọc</button>
+                    <a href="?debt_page={{ open_invoices.number }}" class="btn btn-ghost btn-sm">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="payment-table-container">
+        {% include "billing/partials/payment_table.html" %}
+    </div>
+</div>
+{% endblock %}

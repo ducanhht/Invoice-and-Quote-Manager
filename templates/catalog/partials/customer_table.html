@@ -1,0 +1,101 @@
+<div class="card bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span>Hiển thị <strong class="text-slate-800">{{ filtered_count }}</strong> khách hàng phù hợp</span>
+        <span>Chỉ có thể xóa khách hàng chưa có chứng từ.</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table accounting-table compact-data">
+            <thead>
+                <tr>
+                    <th class="w-28">Mã KH</th>
+                    <th>Tên Khách hàng / Công ty</th>
+                    <th class="w-36">Mã số thuế</th>
+                    <th class="w-48">Liên hệ</th>
+                    <th class="w-32 text-center">Trạng thái</th>
+                    <th class="w-44 text-right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr class="hover">
+                    <td data-label="Mã khách hàng" class="font-mono text-xs font-bold text-blue-700">{{ customer.code }}</td>
+                    <td>
+                        <div class="font-semibold text-slate-900">{{ customer.name }}</div>
+                        {% if customer.address %}
+                        <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ customer.address }}</div>
+                        {% endif %}
+                    </td>
+                    <td data-label="Mã số thuế" class="font-mono text-xs text-slate-700">{{ customer.tax_code|default:"—" }}</td>
+                    <td class="text-xs text-slate-600">
+                        {% if customer.phone %}
+                        <div class="font-medium text-slate-800">{{ customer.phone }}</div>
+                        {% endif %}
+                        {% if customer.email %}
+                        <div class="text-slate-500">{{ customer.email }}</div>
+                        {% endif %}
+                        {% if not customer.phone and not customer.email %}—{% endif %}
+                    </td>
+                    <td data-label="Trạng thái" class="text-center">
+                        {% if perms.catalog.change_customer %}
+                        <form method="post" action="{% url 'catalog:customer_toggle_active' customer.pk %}">
+                            {% csrf_token %}
+                            {% if customer.is_active %}
+                            <button
+                                type="submit"
+                                class="badge badge-success badge-sm text-white cursor-pointer hover:opacity-80"
+                                title="Bấm để chuyển sang Ngừng hoạt động"
+                            >
+                                Hoạt động
+                            </button>
+                            {% else %}
+                            <button
+                                type="submit"
+                                class="badge badge-ghost badge-sm text-slate-600 cursor-pointer hover:opacity-80"
+                                title="Bấm để kích hoạt lại"
+                            >
+                                Ngừng hoạt động
+                            </button>
+                            {% endif %}
+                        </form>
+                        {% else %}
+                        <span class="badge badge-sm">{{ customer.is_active|yesno:"Hoạt động,Ngừng hoạt động" }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <div class="inline-flex items-center gap-1">
+                            {% if perms.catalog.change_customer %}
+                            <a
+                                href="{% url 'catalog:customer_update' customer.pk %}"
+                                class="btn btn-ghost btn-xs text-blue-700 hover:bg-blue-50"
+                            >
+                                Sửa
+                            </a>
+                            {% endif %}
+                            {% if perms.catalog.delete_customer %}
+                            <button
+                                type="button"
+                                class="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-50"
+                                data-title="Xác nhận xóa Khách hàng"
+                                data-message="Bạn có chắc chắn muốn xóa khách hàng '{{ customer.code }} - {{ customer.name }}' không? Nếu khách hàng đã có Báo giá hoặc Phiếu bán hàng, hệ thống sẽ chặn xóa."
+                                data-url="{% url 'catalog:customer_delete' customer.pk %}"
+                                @click="openDeleteModal($el.dataset.title, $el.dataset.message, $el.dataset.url)"
+                            >
+                                Xóa
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-10 text-slate-400">
+                        <div class="text-base font-medium text-slate-600">Không tìm thấy khách hàng nào</div>
+                        <p class="text-xs mt-1">Hãy thử từ khóa khác {% if perms.catalog.add_customer %}hoặc bấm "Thêm Khách hàng mới"{% endif %}.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "pagination.html" with page=customers %}

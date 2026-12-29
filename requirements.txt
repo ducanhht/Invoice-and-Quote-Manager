@@ -1,0 +1,8 @@
+Django>=5.1,<6.0
+django-filter>=24.3
+psycopg[binary]>=3.1.12,<4
+xhtml2pdf>=0.2.16
+pytest>=8.3
+pytest-django>=4.9
+# On Linux/Docker with GTK/Pango, optionally install WeasyPrint for primary PDF rendering:
+# weasyprint>=62.3

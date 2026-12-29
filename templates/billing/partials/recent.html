@@ -1,0 +1,36 @@
+{% load money_filters %}
+<section class="panel recent">
+    <div class="panel-head">
+        <h2>{{ heading }}</h2>
+        <a class="text-action" href="{% url list_url %}">Xem tất cả <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table accounting-table records" aria-label="{{ heading }}">
+            <thead><tr>
+                <th>{% if kind == "invoice" %}Mã phiếu{% else %}Mã báo giá{% endif %}</th>
+                <th>Khách hàng</th><th>Ngày lập</th><th class="text-right">Tổng tiền</th>
+                <th class="text-right">{% if kind == "invoice" %}Còn nợ{% else %}Hiệu lực đến{% endif %}</th>
+                <th>Trạng thái</th><th aria-label="Chi tiết"></th>
+            </tr></thead>
+            <tbody>
+            {% for doc in docs %}
+                <tr>
+                    <td class="code"><a href="{% url detail_url doc.pk %}">{{ doc.code }}</a></td>
+                    <td class="customer">{{ doc.customer_name_snapshot }}</td>
+                    <td class="issued">{{ doc.issue_date|date:"d/m/Y" }}</td>
+                    <td class="price" data-label="Tổng tiền">{{ doc.total_amount|vnd }}</td>
+                    {% if kind == "invoice" %}
+                    <td class="due {% if doc.amount_due %}balance{% endif %}" data-label="Còn nợ">{{ doc.amount_due|vnd }}</td>
+                    {% else %}
+                    <td class="due" data-label="Hiệu lực đến">{{ doc.valid_until|date:"d/m/Y"|default:"—" }}</td>
+                    {% endif %}
+                    <td class="condition">{% include "billing/partials/status.html" %}</td>
+                    <td class="row-tools"><a class="icon-action" aria-label="Xem {{ doc.code }}" href="{% url detail_url doc.pk %}"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a></td>
+                </tr>
+            {% empty %}
+                <tr><td class="empty" colspan="7">Chưa có {% if kind == "invoice" %}phiếu bán hàng{% else %}báo giá{% endif %}.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

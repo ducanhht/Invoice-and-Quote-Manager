@@ -1,0 +1,104 @@
+{% load static assets %}
+<!DOCTYPE html>
+<html lang="vi" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f8">
+    <title>{% block title %}Invoice & Quote Manager{% endblock %} — Quản lý phiếu bán hàng & Báo giá</title>
+
+    <link rel="stylesheet" href="{% static 'vendor/daisyui-4.12.23.min.css' %}">
+    <script src="{% static 'vendor/tailwind-3.4.17.js' %}"></script>
+    <script src="{% static 'vendor/htmx-2.0.4.min.js' %}" defer></script>
+    <script src="{% static 'vendor/alpine-3.14.8.min.js' %}" defer></script>
+
+    <link rel="stylesheet" href="{% versioned_static 'css/custom.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body
+    class="workspace"
+    x-data="{
+        confirmModalTitle: '',
+        confirmModalMessage: '',
+        confirmActionUrl: '',
+        confirmButtonLabel: 'Xác nhận xóa',
+        confirmButtonClass: 'btn-error text-white',
+        confirmHiddenName: '',
+        confirmHiddenValue: '',
+        openDeleteModal(title, message, actionUrl) {
+            this.openConfirmModal(title, message, actionUrl, 'Xác nhận xóa', 'btn-error text-white');
+        },
+        openConfirmModal(title, message, actionUrl, buttonLabel = 'Xác nhận', buttonClass = 'btn-primary text-white', hiddenName = '', hiddenValue = '') {
+            this.confirmModalTitle = title;
+            this.confirmModalMessage = message;
+            this.confirmActionUrl = actionUrl;
+            this.confirmButtonLabel = buttonLabel;
+            this.confirmButtonClass = buttonClass;
+            this.confirmHiddenName = hiddenName;
+            this.confirmHiddenValue = hiddenValue;
+            this.$refs.confirmDialog.showModal();
+        },
+        closeConfirmModal() {
+            this.$refs.confirmDialog.close();
+        },
+        closeDeleteModal() {
+            this.closeConfirmModal();
+        }
+    }"
+>
+
+    {% include "icons.html" %}
+    <a href="#main" class="skip">Đến nội dung chính</a>
+    <aside class="sidebar">{% include "navigation.html" %}</aside>
+    <dialog class="side-dialog" aria-label="Menu" x-ref="menu" @click.self="$refs.menu.close()">
+        {% include "navigation.html" with mobile=True %}
+    </dialog>
+    <header class="topbar">
+        <button class="menu-trigger icon-action" type="button" aria-label="Mở menu" @click="$refs.menu.showModal()"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <div class="crumb">{% block breadcrumb %}Tổng quan{% endblock %}</div>
+        <span class="today"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>{% now "d/m/Y" %}</span>
+        {% with name=user.get_full_name|default:user.username %}
+        <span class="operator"><span class="initial" aria-hidden="true">{{ name|first|upper }}</span><span>{{ name }}</span></span>
+        {% endwith %}
+    </header>
+    <main id="main" tabindex="-1">
+            {% if messages %}
+            <div class="mb-4 space-y-2">
+                {% for message in messages %}
+                <div
+                    role="status" aria-live="polite"
+                    x-data="{ show: true }"
+                    x-show="show"
+                    class="alert shadow-sm border {% if message.tags == 'success' %}alert-success bg-emerald-50 border-emerald-200 text-emerald-900{% elif message.tags == 'error' %}alert-error bg-rose-50 border-rose-200 text-rose-900{% elif message.tags == 'warning' %}alert-warning bg-amber-50 border-amber-200 text-amber-900{% else %}alert-info bg-sky-50 border-sky-200 text-sky-900{% endif %}"
+                >
+                    <span class="text-sm font-medium">{{ message }}</span>
+                    <button type="button" class="btn btn-ghost btn-xs" @click="show = false" aria-label="Đóng thông báo">✕</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+    <!-- Modal xác nhận thao tác dùng native <dialog> -->
+    <dialog x-ref="confirmDialog" aria-labelledby="confirm-title" class="modal">
+        <div class="modal-box bg-white">
+            <h2 id="confirm-title" class="font-bold text-lg text-slate-900" x-text="confirmModalTitle"></h2>
+            <p class="py-4 text-sm text-slate-600" x-text="confirmModalMessage"></p>
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" @click="closeConfirmModal()">Hủy bỏ</button>
+                <form method="post" :action="confirmActionUrl">
+                    {% csrf_token %}
+                    <template x-if="confirmHiddenName">
+                        <input type="hidden" :name="confirmHiddenName" :value="confirmHiddenValue" />
+                    </template>
+                    <button type="submit" class="btn" :class="confirmButtonClass" x-text="confirmButtonLabel"></button>
+                </form>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>Đóng</button>
+        </form>
+    </dialog>
+</body>
+</html>

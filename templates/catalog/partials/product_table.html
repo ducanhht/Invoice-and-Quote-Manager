@@ -1,0 +1,106 @@
+{% load money_filters %}
+<div class="card bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span>Hiển thị <strong class="text-slate-800">{{ filtered_count }}</strong> sản phẩm/dịch vụ phù hợp</span>
+        <span>Đơn giá đã bao gồm thuế (VNĐ)</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table accounting-table compact-data">
+            <thead>
+                <tr>
+                    <th class="w-28">Mã SKU</th>
+                    <th>Sản phẩm và dịch vụ</th>
+                    <th class="w-24 text-center">ĐVT</th>
+                    <th class="w-40 text-right">Đơn giá niêm yết</th>
+                    <th class="w-28 text-right">CK mặc định</th>
+                    <th class="w-24 text-center">Thuế suất nội bộ</th>
+                    <th class="w-32 text-center">Trạng thái</th>
+                    <th class="w-40 text-right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr class="hover">
+                    <td data-label="Mã sản phẩm" class="font-mono text-xs font-bold text-indigo-700">{{ product.sku }}</td>
+                    <td>
+                        <div class="font-semibold text-slate-900">{{ product.name }}</div>
+                        {% if product.description %}
+                        <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ product.description }}</div>
+                        {% endif %}
+                    </td>
+                    <td data-label="Đơn vị" class="text-center text-sm text-slate-700">{{ product.unit }}</td>
+                    <td data-label="Đơn giá" class="text-right font-semibold text-slate-900 tabular-nums">
+                        {{ product.unit_price|vnd }}
+                    </td>
+                    <td data-label="Chiết khấu mặc định" class="text-right text-sm font-medium text-slate-700 tabular-nums">
+                        {{ product.default_discount_percent|tax_pct }}
+                    </td>
+                    <td data-label="Thuế suất nội bộ" class="text-center">
+                        <span class="badge badge-outline badge-sm font-medium">
+                            {{ product.default_tax_rate|tax_pct }}
+                        </span>
+                    </td>
+                    <td data-label="Trạng thái" class="text-center">
+                        {% if perms.catalog.change_product %}
+                        <form method="post" action="{% url 'catalog:product_toggle_active' product.pk %}">
+                            {% csrf_token %}
+                            {% if product.is_active %}
+                            <button
+                                type="submit"
+                                class="badge badge-success badge-sm text-white cursor-pointer hover:opacity-80"
+                                title="Bấm để chuyển sang Ngừng kinh doanh"
+                            >
+                                Kinh doanh
+                            </button>
+                            {% else %}
+                            <button
+                                type="submit"
+                                class="badge badge-ghost badge-sm text-slate-600 cursor-pointer hover:opacity-80"
+                                title="Bấm để mở bán lại"
+                            >
+                                Ngừng bán
+                            </button>
+                            {% endif %}
+                        </form>
+                        {% else %}
+                        <span class="badge badge-sm">{{ product.is_active|yesno:"Kinh doanh,Ngừng bán" }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <div class="inline-flex items-center gap-1">
+                            {% if perms.catalog.change_product %}
+                            <a
+                                href="{% url 'catalog:product_update' product.pk %}"
+                                class="btn btn-ghost btn-xs text-blue-700 hover:bg-blue-50"
+                            >
+                                Sửa
+                            </a>
+                            {% endif %}
+                            {% if perms.catalog.delete_product %}
+                            <button
+                                type="button"
+                                class="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-50"
+                                data-title="Xác nhận xóa Sản phẩm"
+                                data-message="Bạn có chắc chắn muốn xóa sản phẩm '{{ product.sku }} - {{ product.name }}' không? Nếu sản phẩm đã xuất hiện trong Báo giá hoặc Phiếu bán hàng, hệ thống sẽ chặn xóa."
+                                data-url="{% url 'catalog:product_delete' product.pk %}"
+                                @click="openDeleteModal($el.dataset.title, $el.dataset.message, $el.dataset.url)"
+                            >
+                                Xóa
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-10 text-slate-400">
+                        <div class="text-base font-medium text-slate-600">Không tìm thấy sản phẩm/dịch vụ nào</div>
+                        <p class="text-xs mt-1">Hãy thử bộ lọc khác {% if perms.catalog.add_product %}hoặc bấm "Thêm Sản phẩm mới"{% endif %}.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "pagination.html" with page=products %}

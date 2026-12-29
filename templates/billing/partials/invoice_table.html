@@ -1,0 +1,68 @@
+{% load money_filters %}
+<div class="result-count" role="status" aria-live="polite">
+    <strong>{{ filtered_count }}{% if filtered_count != total_count %} / {{ total_count }}{% endif %} phiếu</strong>
+    {% if query_customer %}<span>· Theo khách hàng</span>{% endif %}
+    {% if query_date_from or query_date_to %}<span>· Theo ngày lập</span>{% endif %}
+    {% if not query_customer and not query_date_from and not query_date_to and not query_q and not query_status %}
+    <a href="?status=OPEN" class="text-action">{{ unpaid_partial_count }} còn phải thu</a>
+    <a href="?status=PAID" class="text-action">{{ paid_count }} đã thanh toán</a>
+    {% endif %}
+    {% if filter.errors %}<span class="late">Kiểm tra lại trạng thái, khách hàng và ngày đã chọn.</span>{% endif %}
+</div>
+<div class="overflow-x-auto">
+    <table class="table accounting-table records sales" aria-label="Danh sách phiếu bán hàng">
+        <thead>
+            <tr>
+                <th>Mã phiếu</th><th>Khách hàng</th>
+                <th class="text-right">Tổng tiền</th><th class="text-right">Đã thu</th>
+                <th class="text-right">Còn nợ</th><th>Trạng thái</th><th class="text-right">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for invoice in invoices %}
+            <tr>
+                <td class="code">
+                    <a href="{% url 'billing:invoice_detail' invoice.pk %}">{{ invoice.code }}</a>
+                    <small>{{ invoice.issue_date|date:"d/m/Y" }}</small>
+                    {% if invoice.source_quote %}<small>Từ {{ invoice.source_quote.code }}</small>{% endif %}
+                </td>
+                <td class="customer">{{ invoice.customer_name_snapshot }}
+                    {% if invoice.customer_phone_snapshot %}<small>{{ invoice.customer_phone_snapshot }}</small>{% endif %}
+                </td>
+                <td class="price" data-label="Tổng tiền">{{ invoice.total_amount|vnd }}</td>
+                <td class="paid" data-label="Đã thu">{{ invoice.amount_paid|vnd }}</td>
+                <td class="due {% if invoice.amount_due %}balance{% endif %}" data-label="Còn nợ">{{ invoice.amount_due|vnd }}</td>
+                <td class="condition">
+                    {% include "billing/partials/status.html" with doc=invoice %}
+                    {% if invoice.due_date %}<small {% if invoice.is_overdue %}class="late"{% endif %}>{% if invoice.is_overdue %}Quá hạn{% else %}Hạn{% endif %} {{ invoice.due_date|date:"d/m/Y" }}</small>{% endif %}
+                </td>
+                <td class="row-tools">
+                    <div class="tools">
+                        <a class="text-action" href="{% url 'billing:invoice_detail' invoice.pk %}" aria-label="Xem {{ invoice.code }}">Xem</a>
+                        {% if invoice.status != "CANCELLED" %}
+                        <a class="icon-action" href="{% url 'billing:invoice_pdf' invoice.pk %}" aria-label="Tải PDF {{ invoice.code }}" title="Tải PDF"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></a>
+                        {% endif %}
+                        {% if invoice.status == "DRAFT" %}
+                        {% if perms.billing.change_invoice %}
+                        <a class="icon-action" href="{% url 'billing:invoice_update' invoice.pk %}" aria-label="Sửa {{ invoice.code }}" title="Sửa phiếu"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></a>
+                        {% endif %}
+                        {% if perms.billing.delete_invoice %}
+                        <button type="button" class="icon-action danger" aria-label="Xóa {{ invoice.code }}" title="Xóa bản nháp"
+                            data-message="Xóa phiếu nháp {{ invoice.code }}? Bạn không thể hoàn tác sau khi xóa."
+                            data-url="{% url 'billing:invoice_delete' invoice.pk %}"
+                            @click="openDeleteModal('Xóa bản nháp', $el.dataset.message, $el.dataset.url)"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="empty">
+                {% if total_count %}Không tìm thấy phiếu phù hợp. <a class="text-action" href="{% url 'billing:invoice_list' %}">Xóa bộ lọc</a>
+                {% else %}Chưa có phiếu bán hàng.{% endif %}
+            </td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "pagination.html" with page=invoices %}

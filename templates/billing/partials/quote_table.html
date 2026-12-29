@@ -1,0 +1,106 @@
+{% load money_filters %}
+<div class="card bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span>Hiển thị <strong class="text-slate-800">{{ filtered_count }}</strong> báo giá phù hợp</span>
+        <span>Báo giá lưu thông tin khách hàng &amp; đơn giá tại thời điểm lập</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table accounting-table compact-data">
+            <thead>
+                <tr>
+                    <th class="w-36">Số Báo giá</th>
+                    <th>Khách hàng</th>
+                    <th class="w-28 text-center">Ngày lập</th>
+                    <th class="w-28 text-center">Hiệu lực đến</th>
+                    <th class="w-40 text-right">Tổng thanh toán</th>
+                    <th class="w-36 text-center">Trạng thái</th>
+                    <th class="w-44 text-right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for quote in quotes %}
+                <tr class="hover">
+                    <td data-label="Mã báo giá" class="font-mono text-xs font-bold">
+                        <a href="{% url 'billing:quote_detail' quote.pk %}" class="link link-primary no-underline hover:underline">
+                            {{ quote.code }}
+                        </a>
+                    </td>
+                    <td>
+                        <div class="font-semibold text-slate-900">{{ quote.customer_name_snapshot }}</div>
+                        {% if quote.customer_phone_snapshot %}
+                        <div class="text-xs text-slate-500 font-mono mt-0.5">{{ quote.customer_phone_snapshot }}</div>
+                        {% endif %}
+                    </td>
+                    <td data-label="Ngày lập" class="text-center text-xs text-slate-700 tabular-nums">
+                        {{ quote.issue_date|date:"d/m/Y" }}
+                    </td>
+                    <td data-label="Hiệu lực đến" class="text-center text-xs text-slate-600 tabular-nums">
+                        {% if quote.valid_until %}{{ quote.valid_until|date:"d/m/Y" }}{% else %}—{% endif %}
+                    </td>
+                    <td data-label="Tổng tiền" class="text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        {{ quote.total_amount|vnd }}
+                    </td>
+                    <td data-label="Trạng thái" class="text-center">
+                        {% if quote.status == "DRAFT" %}
+                        <span class="badge badge-warning badge-sm font-medium">Bản nháp</span>
+                        {% elif quote.status == "SENT" %}
+                        <span class="badge badge-info badge-sm text-white font-medium">Đã gửi</span>
+                        {% elif quote.status == "CONVERTED" %}
+                        <span class="badge badge-success badge-sm text-white font-medium">Đã lập phiếu</span>
+                        {% else %}
+                        <span class="badge badge-ghost badge-sm text-slate-500">Đã hủy</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <div class="inline-flex items-center gap-1">
+                            <a
+                                href="{% url 'billing:quote_detail' quote.pk %}"
+                                class="btn btn-ghost btn-xs text-slate-700 hover:bg-slate-100"
+                            >
+                                Xem
+                            </a>
+                            <a
+                                href="{% url 'billing:quote_pdf' quote.pk %}"
+                                class="btn btn-ghost btn-xs text-indigo-700 hover:bg-indigo-50"
+                                title="Tải file PDF Báo giá"
+                            >
+                                PDF
+                            </a>
+                            {% if quote.status == "DRAFT" %}
+                            {% if perms.billing.change_quote %}
+                            <a
+                                href="{% url 'billing:quote_update' quote.pk %}"
+                                class="btn btn-ghost btn-xs text-blue-700 hover:bg-blue-50"
+                            >
+                                Sửa
+                            </a>
+                            {% endif %}
+                            {% if perms.billing.delete_quote %}
+                            <button
+                                type="button"
+                                class="btn btn-ghost btn-xs text-rose-600 hover:bg-rose-50"
+                                data-title="Xác nhận xóa Báo giá nháp"
+                                data-message="Bạn có chắc chắn muốn xóa Báo giá nháp '{{ quote.code }}' không? Thao tác này không thể hoàn tác."
+                                data-url="{% url 'billing:quote_delete' quote.pk %}"
+                                @click="openDeleteModal($el.dataset.title, $el.dataset.message, $el.dataset.url)"
+                            >
+                                Xóa
+                            </button>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-10 text-slate-400">
+                        <div class="text-base font-medium text-slate-600">Chưa có báo giá nào phù hợp</div>
+                        <p class="text-xs mt-1">Bấm "+ Lập Báo giá mới" để tạo báo giá đầu tiên.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "pagination.html" with page=quotes %}

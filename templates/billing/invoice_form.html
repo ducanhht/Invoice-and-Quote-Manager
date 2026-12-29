@@ -1,0 +1,6 @@
+{% extends "billing/document_form.html" %}
+{% block list_name %}Phiếu bán hàng{% endblock %}
+{% block dates %}
+    <label class="form-control gap-1"><span>Hạn thanh toán</span>{{ form.due_date }}</label>
+    <label class="form-control gap-1"><span>Cách thanh toán</span>{{ form.agreed_payment_method }}</label>
+{% endblock %}

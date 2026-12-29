@@ -1,0 +1,5 @@
+{% extends "billing/document_form.html" %}
+{% block list_name %}Báo giá{% endblock %}
+{% block dates %}
+    <label class="form-control gap-1"><span>Hiệu lực đến</span>{{ form.valid_until }}</label>
+{% endblock %}

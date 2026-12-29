@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumbs text-sm p-0">
+    <ul>
+        <li><a href="{% url 'home' %}">Tổng quan</a></li>
+        <li><a href="{% url 'catalog:customer_list' %}">Danh mục Khách hàng</a></li>
+        <li class="font-semibold text-slate-800">{{ page_title }}</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-5">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">{{ page_title }}</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Tên, địa chỉ và điện thoại được lưu theo từng chứng từ khi lập.
+            </p>
+        </div>
+        <a href="{% url 'catalog:customer_list' %}" class="btn btn-ghost btn-sm">← Quay lại danh sách</a>
+    </div>
+
+    <div class="card bg-white border border-slate-200 shadow-sm">
+        <div class="card-body p-6">
+            <form method="post" novalidate class="space-y-5">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-error text-sm">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="form-control">
+                        <label for="{{ form.code.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.code.label }} <span class="text-rose-500">*</span></span>
+                        </label>
+                        {{ form.code }}
+                        {% if form.code.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.code.errors.0 }}</p>
+                        {% elif form.code.help_text %}
+                        <p class="text-xs text-slate-400 mt-1">{{ form.code.help_text }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label for="{{ form.tax_code.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.tax_code.label }} (tùy chọn)</span>
+                        </label>
+                        {{ form.tax_code }}
+                        {% if form.tax_code.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.tax_code.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label for="{{ form.name.id_for_label }}" class="label">
+                        <span class="label-text font-semibold">{{ form.name.label }} <span class="text-rose-500">*</span></span>
+                    </label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                    <p class="text-xs text-rose-600 mt-1">{{ form.name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="form-control">
+                        <label for="{{ form.phone.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.phone.label }} <span class="text-rose-500">*</span></span>
+                        </label>
+                        {{ form.phone }}
+                        {% if form.phone.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.phone.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label for="{{ form.email.id_for_label }}" class="label">
+                            <span class="label-text font-semibold">{{ form.email.label }}</span>
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <p class="text-xs text-rose-600 mt-1">{{ form.email.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label for="{{ form.address.id_for_label }}" class="label">
+                        <span class="label-text font-semibold">{{ form.address.label }} <span class="text-rose-500">*</span></span>
+                    </label>
+                    {{ form.address }}
+                    {% if form.address.errors %}
+                    <p class="text-xs text-rose-600 mt-1">{{ form.address.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-control">
+                    <label class="label cursor-pointer justify-start gap-3">
+                        {{ form.is_active }}
+                        <span class="label-text font-medium text-slate-700">
+                            {{ form.is_active.label }} (hiển thị khi lập Báo giá & Phiếu bán hàng mới)
+                        </span>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <a href="{% url 'catalog:customer_list' %}" class="btn btn-ghost">Hủy bỏ</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if is_edit %}Lưu thay đổi{% else %}Tạo Khách hàng{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load money_filters %}
+
+{% block title %}Báo giá {{ quote.code }}{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumbs text-sm p-0">
+    <ul>
+        <li><a href="{% url 'home' %}">Tổng quan</a></li>
+        <li><a href="{% url 'billing:quote_list' %}">Danh sách Báo giá</a></li>
+        <li class="font-semibold text-slate-800">{{ quote.code }}</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <!-- Thanh tiêu đề & thao tác State Machine -->
+    <div class="document-head">
+        <div class="document-title">
+            <h1 class="text-2xl font-bold text-slate-900 font-mono">{{ quote.code }}</h1>
+            {% if quote.status == "DRAFT" %}
+            <span class="badge badge-warning font-semibold">Bản nháp</span>
+            {% elif quote.status == "SENT" %}
+            <span class="badge badge-info text-white font-semibold">Đã gửi khách</span>
+            {% elif quote.status == "CONVERTED" %}
+            <span class="badge badge-success text-white font-semibold">Đã lập phiếu</span>
+            {% else %}
+            <span class="badge badge-ghost text-slate-600 font-semibold">Đã hủy</span>
+            {% endif %}
+        </div>
+
+        <div class="document-actions">
+            <a href="{% url 'billing:quote_list' %}" class="btn btn-ghost btn-sm">← Danh sách</a>
+            <a href="{% url 'billing:quote_print' quote.pk %}" target="_blank" class="btn btn-outline btn-sm">
+                Xem bản in (A4)
+            </a>
+            <a href="{% url 'billing:quote_pdf' quote.pk %}" class="btn btn-neutral btn-sm text-white">
+                Xuất PDF
+            </a>
+
+            {% if quote.status == "DRAFT" %}
+            {% if perms.billing.change_quote %}
+            <a href="{% url 'billing:quote_update' quote.pk %}" class="btn btn-outline btn-primary btn-sm">
+                Sửa Báo giá
+            </a>
+            {% endif %}
+            {% if perms.billing.change_quote %}
+            <form method="post" action="{% url 'billing:quote_transition' quote.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="target_status" value="SENT" />
+                <button type="submit" class="btn btn-info text-white btn-sm">
+                    Đánh dấu Đã gửi khách
+                </button>
+            </form>
+            {% endif %}
+            {% if perms.billing.change_quote %}
+            <button
+                type="button"
+                class="btn btn-outline btn-sm text-slate-600"
+                data-title="Xác nhận hủy Báo giá"
+                data-message="Bạn có chắc chắn muốn hủy Báo giá '{{ quote.code }}' không? Sau khi hủy, chứng từ sẽ bị khóa vĩnh viễn."
+                data-url="{% url 'billing:quote_transition' quote.pk %}"
+                @click="openConfirmModal($el.dataset.title, $el.dataset.message, $el.dataset.url, 'Xác nhận hủy', 'btn-error text-white', 'target_status', 'CANCELLED')"
+            >
+                Hủy báo giá
+            </button>
+            {% endif %}
+            {% if perms.billing.delete_quote %}
+            <button
+                type="button"
+                class="btn btn-error btn-outline btn-sm"
+                data-title="Xác nhận xóa Báo giá nháp"
+                data-message="Bạn có chắc chắn muốn xóa Báo giá nháp '{{ quote.code }}' không?"
+                data-url="{% url 'billing:quote_delete' quote.pk %}"
+                @click="openDeleteModal($el.dataset.title, $el.dataset.message, $el.dataset.url)"
+            >
+                Xóa bản nháp
+            </button>
+            {% endif %}
+            {% elif quote.status == "SENT" %}
+            {% if perms.billing.change_quote and perms.billing.add_invoice and perms.billing.view_invoice %}
+            <button
+                type="button"
+                class="btn btn-success text-white btn-sm"
+                data-title="Xác nhận chuyển thành phiếu bán hàng"
+                data-message="Hệ thống sẽ tạo một phiếu bán hàng nháp với toàn bộ dòng hàng của Báo giá '{{ quote.code }}'. Giá và các dòng hàng sẽ được giữ nguyên."
+                data-url="{% url 'billing:quote_convert_to_invoice' quote.pk %}"
+                @click="openConfirmModal($el.dataset.title, $el.dataset.message, $el.dataset.url, 'Chuyển thành phiếu bán hàng', 'btn-success text-white')"
+            >
+                Chuyển thành phiếu bán hàng
+            </button>
+            {% endif %}
+            {% if perms.billing.change_quote %}
+            <button
+                type="button"
+                class="btn btn-outline btn-error btn-sm"
+                data-title="Xác nhận hủy Báo giá"
+                data-message="Bạn có chắc chắn muốn hủy Báo giá '{{ quote.code }}' không? Sau khi hủy, chứng từ sẽ bị khóa vĩnh viễn."
+                data-url="{% url 'billing:quote_transition' quote.pk %}"
+                @click="openConfirmModal($el.dataset.title, $el.dataset.message, $el.dataset.url, 'Xác nhận hủy', 'btn-error text-white', 'target_status', 'CANCELLED')"
+            >
+                Hủy báo giá
+            </button>
+            {% endif %}
+            {% elif quote.status == "CONVERTED" and perms.billing.view_invoice and converted_invoice %}
+            <a href="{% url 'billing:invoice_detail' converted_invoice.pk %}" class="btn btn-primary btn-sm">
+                Xem Phiếu bán hàng {{ converted_invoice.code }} →
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if perms.billing.view_invoice and cancelled_invoices %}
+    <p class="text-sm">Phiếu đã hủy
+        {% for old in cancelled_invoices %}<a class="link" href="{% url 'billing:invoice_detail' old.pk %}">{{ old.code }}</a> {% endfor %}
+    </p>
+    {% endif %}
+    {% include "billing/partials/document_detail.html" with doc=quote %}
+</div>
+{% endblock %}

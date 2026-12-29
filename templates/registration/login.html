@@ -1,0 +1,36 @@
+{% load static assets %}
+<!doctype html>
+<html lang="vi" data-theme="corporate">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập — Quản lý phiếu bán hàng</title>
+    <link rel="stylesheet" href="{% static 'vendor/daisyui-4.12.23.min.css' %}">
+    <script src="{% static 'vendor/tailwind-3.4.17.js' %}"></script>
+    <meta name="theme-color" content="#f5f7f8">
+    <link rel="stylesheet" href="{% versioned_static 'css/custom.css' %}">
+</head>
+<body class="login-screen">
+    <main class="panel login-box">
+        {% include "brand.html" %}
+        <h1>Đăng nhập</h1>
+        <p>Quản lý phiếu bán hàng, báo giá và công nợ.</p>
+        <form method="post" class="grid gap-4">
+            {% csrf_token %}
+            {% if form.errors %}
+            <p role="alert" class="text-rose-700">Vui lòng kiểm tra tên đăng nhập và mật khẩu.</p>
+            {% endif %}
+            <label class="grid gap-1" for="id_username">
+                Tên đăng nhập
+                <input class="input input-bordered w-full" name="username" id="id_username" autocomplete="username" value="{{ form.username.value|default_if_none:'' }}" required spellcheck="false">
+            </label>
+            <label class="grid gap-1" for="id_password">
+                Mật khẩu
+                <input class="input input-bordered w-full" type="password" name="password" id="id_password" autocomplete="current-password" required>
+            </label>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="btn btn-primary" type="submit">Đăng nhập</button>
+        </form>
+    </main>
+</body>
+</html>

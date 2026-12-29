@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load assets %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumbs text-sm p-0"><ul>
+    <li><a href="{% url 'home' %}">Tổng quan</a></li>
+    <li>{% block list_name %}{% endblock %}</li>
+    <li>{{ page_title }}</li>
+</ul></div>
+{% endblock %}
+{% block content %}
+{% if active_nav == "invoices" %}
+    {% url 'billing:invoice_vn_words' as words_url %}
+    {% if invoice %}{% url 'billing:invoice_detail' invoice.pk as back %}{% else %}{% url 'billing:invoice_list' as back %}{% endif %}
+{% else %}
+    {% url 'billing:quote_vn_words' as words_url %}
+    {% if quote %}{% url 'billing:quote_detail' quote.pk as back %}{% else %}{% url 'billing:quote_list' as back %}{% endif %}
+{% endif %}
+{{ products_catalog|json_script:"products-catalog-data" }}
+{{ initial_rows|json_script:"initial-rows-data" }}
+{{ editor_settings|json_script:"editor-settings" }}
+<script src="{% versioned_static 'document-editor.js' %}"></script>
+<form class="editor page-stack" method="post" x-data="documentEditor('{{ words_url }}')" autocomplete="off"
+    @input="dirty = true" @change="dirty = true" @submit="dirty = false"
+    @beforeunload.window="if (dirty) { $event.preventDefault(); $event.returnValue = true }">
+    {% csrf_token %}
+    {{ form.draft_updated_at }}
+    <div class="page-head">
+        <h1>{{ page_title }}</h1>
+        <a class="text-action" href="{{ back }}">← Quay lại</a>
+    </div>
+    {% if form.errors or item_errors %}
+    <div role="alert" tabindex="-1" x-init="$el.focus()" class="form-errors">
+        {% for field in form %}{% for err in field.errors %}<p><strong>{{ field.label }}</strong> · {{ err }}</p>{% endfor %}{% endfor %}
+        {{ form.non_field_errors }}
+        {% if is_edit %}<a class="text-action" href="{{ request.path }}" target="_blank" rel="noopener">Mở bản mới nhất trong tab khác</a>{% endif %}
+        {% for err in item_errors %}<p>{{ err }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="editor-grid">
+        <div class="page-stack">
+            <section class="panel pad">
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Thông tin {% if active_nav == 'quotes' %}báo giá{% else %}phiếu bán hàng{% endif %}</h2>
+                {% if editor_settings.locked %}<p class="notice">Khách hàng, hàng hóa và giá trị phiếu đã chốt theo báo giá {{ invoice.source_quote.code }}.</p>{% endif %}
+                <div class="fields {% if active_nav == 'invoices' %}invoice-fields{% endif %}">
+                    {% if editor_settings.locked %}
+                    <div class="wide">Khách hàng<p class="font-bold pt-3">{{ invoice.customer_name_snapshot }}</p>
+                        <input type="hidden" name="customer" value="{{ invoice.customer_id }}"></div>
+                    {% else %}
+                    <label class="form-control gap-1 wide"><span>Khách hàng</span>{{ form.customer }}</label>
+                    {% endif %}
+                    <label class="form-control gap-1"><span>Ngày lập</span>{{ form.issue_date }}</label>
+                    {% block dates %}{% endblock %}
+                </div>
+            </section>
+            <section class="panel pad">
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Hàng hóa và dịch vụ <span class="counter" x-text="rows.length"></span></h2>
+                <template x-for="(row, index) in rows" :key="row.key">
+                    <div class="line-edit">
+                        <input type="hidden" name="item_id" :value="row.item_id">
+                        <div class="product-select">
+                            <label class="form-control gap-1"><span>Sản phẩm <span x-text="index + 1"></span></span>
+                                {% if editor_settings.locked %}
+                                <input type="hidden" name="item_product" :value="row.product_id">
+                                <strong class="py-2" x-text="row.name"></strong>
+                                {% else %}
+                                <select required class="select select-bordered select-sm w-full bg-white" name="item_product" x-model="row.product_id" @change="choose(row, $event.target.value)">
+                                    <option value="">Chọn sản phẩm</option>
+                                    <template x-for="prod in products" :key="prod.id">
+                                        <option :value="prod.id" :selected="row.product_id === prod.id" x-text="(row.original === prod.id && row.sku ? row.sku : prod.sku) + ' · ' + (row.original === prod.id && row.name ? row.name : prod.name)"></option>
+                                    </template>
+                                </select>
+                                {% endif %}
+                            </label>
+                        </div>
+                        <label class="form-control gap-1"><span>Số lượng <span class="text-slate-500" x-text="unit(row)"></span></span>
+                            <input class="input input-sm input-bordered text-right min-w-0 w-full" type="number" required
+                                min="1" max="9999999999" step="1" inputmode="numeric" name="item_quantity"
+                                x-model="row.quantity" :readonly="locked"
+                                @input="$el.setCustomValidity($el.validity.stepMismatch || /e/i.test($el.value) ? 'Số lượng phải là số nguyên.' : '')">
+                        </label>
+                        <label class="form-control gap-1">Đơn giá (đ)
+                            <input class="input input-sm input-bordered text-right min-w-0 w-full tabular-nums"
+                                type="text" required inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3}){0,5}"
+                                :title="(locked || priceLocked) ? 'Đơn giá niêm yết theo sản phẩm, không thể thay đổi trên báo giá' : 'Nhập số nguyên đồng, tối đa 18 chữ số'"
+                                :readonly="locked || priceLocked"
+                                :value="formatPrice(row.unit_price)" @beforeinput="skipPriceSeparator($event)"
+                                @input="editPrice(row, $event)">
+                            <input type="hidden" name="item_unit_price" :value="row.unit_price">
+                        </label>
+                        <label class="form-control gap-1"><span>Chiết khấu (%)</span>
+                            <input class="input input-sm input-bordered text-right min-w-0 w-full tabular-nums"
+                                type="number" required min="0" max="100" step="0.01" inputmode="decimal"
+                                name="item_discount_percent" x-model="row.discount_percent" :readonly="locked"
+                                @input="$el.setCustomValidity(/e/i.test($el.value) ? 'Chiết khấu không hợp lệ.' : '')">
+                        </label>
+                        <div class="line-value">Thành tiền<strong class="block py-2 tabular-nums" x-text="money(line(row))"></strong></div>
+                        {% if not editor_settings.locked %}
+                        <button type="button" class="icon-action danger" :disabled="rows.length === 1" @click="removeRow(index)" :aria-label="'Xóa dòng ' + (index + 1)" title="Xóa dòng"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                        {% endif %}
+                    </div>
+                </template>
+        
+                {% if not editor_settings.locked %}
+                <div class="actions">
+                    <button class="btn btn-outline btn-primary" type="button" :disabled="rows.length >= maxRows" @click="addRow()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Thêm dòng hàng</button>
+                    <button class="text-action" type="button" x-cloak x-show="removed" :disabled="rows.length >= maxRows" @click="undoRemove()">Hoàn tác xóa dòng</button>
+                </div>
+                <p role="status" class="text-sm text-slate-600">Tối đa {{ editor_settings.maxRows }} dòng hàng.
+                    <span x-cloak x-show="rows.length >= maxRows">Đã đủ số dòng. Hãy lập chứng từ tiếp theo cho các mặt hàng còn lại.</span>
+                </p>
+                {% endif %}
+                <label class="form-control gap-1 notes"><span>Ghi chú</span>{{ form.notes }}</label>
+            </section>
+        </div>
+        <section class="panel pad totals">
+            <h2><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Thanh toán</h2>
+            <div class="money-lines">
+                <p>Tiền hàng <span x-text="money(totals.subtotal)"></span></p>
+                <p><span>Chiết khấu (<span x-text="formatPercent(totals.discountPercent)"></span>)</span> <span x-text="money(totals.discount)"></span></p>
+                <p class="grand">Tổng thanh toán (đã bao gồm thuế) <strong x-text="money(totals.total)"></strong></p>
+            </div>
+            <p id="vn-words-preview" aria-live="polite" x-text="words"></p>
+            <button class="btn btn-primary w-full" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>{% if is_edit %}Lưu thay đổi{% else %}Lưu bản nháp{% endif %}</button>
+            <a class="btn btn-ghost w-full" href="{{ back }}">Hủy bỏ</a>
+        </section>
+    </div>
+</form>
+{% endblock %}
